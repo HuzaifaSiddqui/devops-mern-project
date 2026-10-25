@@ -55,6 +55,12 @@ echo "Directory created at $PROJECT_DIR with 755 permissions."
 echo "=== [4/5] Deploying MERN Application with Docker Compose ==="
 cd "$PROJECT_DIR"
 
+# Clone repository if not already present
+if [ ! -f "docker-compose.yml" ]; then
+    echo "Cloning repository from GitHub..."
+    git clone https://github.com/HuzaifaSiddqui/devops-mern-project.git .
+fi
+
 # Launch containers in detached mode
 sudo docker compose up -d --build
 

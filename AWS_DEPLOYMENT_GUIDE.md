@@ -104,8 +104,8 @@ ln -sf /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/bin/docker-co
 mkdir -p /opt/app
 cd /opt/app
 
-# Clone your project repository (or fetch project files)
-git clone https://github.com/YOUR_GITHUB_USERNAME/devops-mern-project.git .
+# Clone your project repository
+git clone https://github.com/HuzaifaSiddqui/devops-mern-project.git .
 
 # Start the multi-container application with named volume
 docker compose up -d --build
