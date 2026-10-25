@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # 1. MongoDB Database Container
+  database:
+    image: mongo:6.0
+    container_name: mern-mongo-db
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=devops_mid_db
+    volumes:
+      # Named volume for persistent data storage across container recreations
+      - mongo_data:/data/db
+    networks:
+      - mern-network
+
+  # 2. Node.js & Express Backend Container
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mern-backend-api
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://database:27017/devops_mid_db
+      - NODE_ENV=production
+    depends_on:
+      - database
+    networks:
+      - mern-network
+
+  # 3. React Frontend with Nginx Reverse Proxy Container
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mern-frontend-web
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - mern-network
+
+# Named Docker Volume for Data Persistence (Task 4)
+volumes:
+  mongo_data:
+    name: mern_mongo_data
+
+# User-defined Bridge Network for Inter-container Communication (Task 5)
+networks:
+  mern-network:
+    name: mern_app_network
+    driver: bridge
