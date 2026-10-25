@@ -150,3 +150,4 @@ docker compose up -d --build
    cd selenium-test
    python3 test_app.py --url "http://<ALB-DNS-NAME>"
    ```
+

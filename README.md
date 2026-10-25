@@ -151,3 +151,4 @@ Refer to the dedicated [`VIVA_PREPARATION_GUIDE.md`](./VIVA_PREPARATION_GUIDE.md
 4. Docker volumes and data persistence (2 Marks)
 5. Docker Compose and multi-container communication (3 Marks)
 6. Selenium testing and test execution (2 Marks)
+

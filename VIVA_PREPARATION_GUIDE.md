@@ -121,3 +121,4 @@ This guide prepares you to score 100% (15/15) in the oral viva examination condu
   3. Located the input field (`id="task-title-input"`), entered automated test text, and clicked the Submit button (`id="submit-btn"`).
   4. Executed an explicit wait for the newly created element to appear in the DOM.
   5. Asserted element presence and captured a full-page verification screenshot (`selenium_test_evidence.png`).
+

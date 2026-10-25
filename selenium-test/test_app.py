@@ -125,3 +125,4 @@ if __name__ == "__main__":
 
     success = run_test(app_url=args.url, headless=args.headless)
     sys.exit(0 if success else 1)
+

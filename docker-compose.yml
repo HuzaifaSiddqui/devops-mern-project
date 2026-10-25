@@ -58,3 +58,4 @@ networks:
   mern-network:
     name: mern_app_network
     driver: bridge
+

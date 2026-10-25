@@ -67,3 +67,4 @@ echo "=========================================================="
 echo "🎉 EC2 SETUP COMPLETED SUCCESSFULLY!"
 echo "Access your application at: http://$(curl -s http://checkip.amazonaws.com || echo 'localhost')"
 echo "=========================================================="
+
