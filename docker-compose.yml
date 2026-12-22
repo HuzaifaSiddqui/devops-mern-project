@@ -1,13 +1,13 @@
 services:
-  # 1. MongoDB Database Container
-  database:
-    image: mongo:6.0
+  # 1. MongoDB Database Container (built from database/Dockerfile)
+  mongodb:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    image: mern-database:latest
     container_name: mern-mongo-db
     restart: always
-    ports:
-      - "27017:27017"
-    environment:
-      - MONGO_INITDB_DATABASE=devops_mid_db
+    # No host port: only the backend talks to Mongo, over mern-network
     volumes:
       # Named volume for persistent data storage across container recreations
       - mongo_data:/data/db
@@ -19,16 +19,17 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: mern-backend:latest
     container_name: mern-backend-api
     restart: always
     ports:
       - "5001:5000"
     environment:
       - PORT=5000
-      - MONGO_URI=mongodb://database:27017/devops_mid_db
+      - MONGO_URI=mongodb://mongodb:27017/devops_mid_db
       - NODE_ENV=production
     depends_on:
-      - database
+      - mongodb
     networks:
       - mern-network
 
@@ -37,6 +38,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: mern-frontend:latest
     container_name: mern-frontend-web
     restart: always
     ports:
@@ -46,14 +48,13 @@ services:
     networks:
       - mern-network
 
-# Named Docker Volume for Data Persistence (Task 4)
+# Named Docker Volume for Data Persistence
 volumes:
   mongo_data:
-    name: mern_mongo_data
+    name: mern_final_mongo_data # new name: mongo:latest (9.x) cannot open the mid-term 6.0 volume
 
-# User-defined Bridge Network for Inter-container Communication (Task 5)
+# User-defined Bridge Network for Inter-container Communication
 networks:
   mern-network:
     name: mern_app_network
     driver: bridge
-

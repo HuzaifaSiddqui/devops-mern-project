@@ -8,7 +8,7 @@
 set -e
 
 API_URL="http://localhost/api/items"
-VOLUME_NAME="mern_mongo_data"
+VOLUME_NAME="mern_final_mongo_data"
 TEST_RECORD="Volume Persistence Test Record - $(date +%s)"
 
 echo "=========================================================="

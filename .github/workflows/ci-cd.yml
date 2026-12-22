@@ -1,0 +1,138 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Stage 1 + 2: checkout, set up Node.js, build frontend and backend
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build backend
+        working-directory: backend
+        run: |
+          npm install --omit=dev
+          node --check server.js
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+
+  # Stage 3: run the full stack with Docker Compose and test it with Selenium
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack with Docker Compose
+        run: docker compose up -d --build
+
+      - name: Wait for backend and database
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost/api/health | grep -q CONNECTED; then
+              echo "Stack is up"; exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs
+          exit 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Selenium tests
+        env:
+          BASE_URL: http://localhost
+        run: |
+          pip install -r tests/requirements.txt
+          python tests/test_app.py
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-failures
+          path: failure_*.png
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down
+
+  # Stage 4: build and push images to Docker Hub (pushes to main only)
+  docker:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/mern-backend:${{ github.sha }}
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/mern-frontend:${{ github.sha }}
+
+  # Stage 5: deploy the k8s/ manifests to a throwaway Kind cluster and verify rollout
+  deploy:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Kind Kubernetes cluster
+        uses: helm/kind-action@v1
+
+      - name: Insert Docker Hub username into manifests
+        run: sed -i "s|<DOCKERHUB_USERNAME>|${{ secrets.DOCKERHUB_USERNAME }}|g" k8s/*.yaml
+
+      - name: Apply Kubernetes manifests
+        run: kubectl apply -f k8s/
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/mongo --timeout=180s
+          kubectl rollout status deployment/backend --timeout=180s
+          kubectl rollout status deployment/frontend --timeout=180s
+          kubectl get pods -o wide
+          kubectl get svc
+
+      - name: Smoke test through the frontend service
+        run: |
+          kubectl port-forward svc/frontend 8080:8080 &
+          sleep 5
+          curl -sf http://localhost:8080/api/health

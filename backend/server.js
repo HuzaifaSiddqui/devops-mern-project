@@ -5,7 +5,7 @@ const os = require('os');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://database:27017/devops_mid_db';
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://mongodb:27017/devops_mid_db';
 
 app.use(cors());
 app.use(express.json());
